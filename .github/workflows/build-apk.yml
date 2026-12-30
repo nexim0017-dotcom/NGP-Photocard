@@ -44,7 +44,7 @@ jobs:
             npx @capacitor/assets generate --android --iconBackgroundColor '#000000'
           fi
 
-      - name: Configure Black Splash Screen & Storage Permissions
+      - name: Force Pure Black Launch Screen (No Android Logo)
         run: |
           cat << 'EOF' > capacitor.config.json
           {
@@ -54,10 +54,10 @@ jobs:
             "backgroundColor": "#000000",
             "plugins": {
               "SplashScreen": {
-                "launchShowDuration": 500,
+                "launchShowDuration": 0,
                 "backgroundColor": "#000000",
                 "showSpinner": false,
-                "androidSplashResourceName": "splash"
+                "androidSplashResourceName": "black_screen"
               }
             }
           }
@@ -66,14 +66,43 @@ jobs:
           MANIFEST="android/app/src/main/AndroidManifest.xml"
           sed -i 's/<uses-permission android:name="android.permission.INTERNET" \/>/<uses-permission android:name="android.permission.INTERNET" \/>\n    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" \/>\n    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" \/>\n    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" \/>/' $MANIFEST
 
-          # ডুপ্লিকেট splash.png ফাইলগুলো মুছে দিয়ে শুধু কালো splash.xml রাখা
+          # ডিফল্ট splash.png মুছে কালো black_screen.xml তৈরি করা
           find android/app/src/main/res -name "splash.png" -delete
           mkdir -p android/app/src/main/res/drawable
-          cat << 'EOF' > android/app/src/main/res/drawable/splash.xml
+          cat << 'EOF' > android/app/src/main/res/drawable/black_screen.xml
           <?xml version="1.0" encoding="utf-8"?>
           <shape xmlns:android="http://android.com">
               <solid android:color="#000000"/>
           </shape>
+          EOF
+
+          # Android 12+ সিস্টেম লঞ্চ স্ক্রিন থেকে রোবট লোগো সরিয়ে সম্পূর্ণ কালো স্ক্রিন করা
+          mkdir -p android/app/src/main/res/values
+          cat << 'EOF' > android/app/src/main/res/values/styles.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <style name="AppTheme" parent="Theme.AppCompat.Light.DarkActionBar">
+                  <item name="colorPrimary">#000000</item>
+                  <item name="colorPrimaryDark">#000000</item>
+                  <item name="colorAccent">#000000</item>
+                  <item name="android:windowBackground">#000000</item>
+              </style>
+
+              <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.DayNight.NoActionBar">
+                  <item name="windowActionBar">false</item>
+                  <item name="windowNoTitle">true</item>
+                  <item name="android:background">#000000</item>
+                  <item name="android:windowBackground">#000000</item>
+              </style>
+
+              <style name="AppTheme.NoActionBarLaunch" parent="Theme.AppCompat.DayNight.NoActionBar">
+                  <item name="android:background">@drawable/black_screen</item>
+                  <item name="android:windowBackground">#000000</item>
+                  <item name="android:windowSplashScreenBackground">#000000</item>
+                  <item name="android:windowSplashScreenAnimatedIcon">@drawable/black_screen</item>
+                  <item name="android:windowSplashScreenIconBackgroundColor">#000000</item>
+              </style>
+          </resources>
           EOF
 
           npx cap sync android
